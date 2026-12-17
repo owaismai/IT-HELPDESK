@@ -17,6 +17,9 @@
     <InstallerPlatform>x64</InstallerPlatform>
     <DefineConstants>Version=$(ItccVersion);DistDir=$(DistDir);WinGetModuleVersion=$(WinGetModuleVersion);WinGetModuleDir=$(WinGetModuleDir);PwshDir=$(PwshDir)</DefineConstants>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- ICE57 (17 Dec 2026): it counts the Start menu and desktop shortcuts as per-user data, but this package is per-machine
+         (ALLUSERS=1), so they go to the all-users folders; the false positive stopped every MSI build. Only ICE57 is suppressed. -->
+    <SuppressIces>ICE57</SuppressIces>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="WixToolset.Util.wixext" Version="5.0.2" />

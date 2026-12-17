@@ -108,7 +108,7 @@
         <File Id="SupportAppExe" Source="$(var.DistDir)\itcc-helper.exe" Name="ITCC Support.exe" KeyPath="yes" />
       </Component>
       <!-- The shortcuts have their own component with a registry KeyPath (HKMU = HKLM in this per-machine package): a file KeyPath
-           with non-advertised shortcuts fails validation (ICE43, ICE57), which stopped every MSI build from 10 Dec to 17 Dec 2026. -->
+           with non-advertised shortcuts fails ICE43, which (with ICE57, suppressed in the wixproj) stopped every MSI build from 10 Dec to 17 Dec 2026. -->
       <Component Id="SupportShortcuts" Directory="ProgramMenuFolder">
         <Shortcut Id="SupportStartMenu" Name="Mikroserv IT Support" Target="[#SupportAppExe]" WorkingDirectory="INSTALLFOLDER"
                   Description="GOLDNET IT Support: switch remote help from GOLDNET IT on or off">
