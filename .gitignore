@@ -1,0 +1,6 @@
+bin/
+obj/
+agent/dist/
+agent/installer/modules/Microsoft.WinGet.Client/
+agent/installer/modules/pwsh/
+*.env

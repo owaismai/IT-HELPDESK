@@ -1,0 +1,39 @@
+<!-- itcc-helper.exe: the ITCC helper. Runs as the signed-in user (started by itcc-agent.exe in every active session): tray
+     icon, consent dialogs, toasts and per-user tool steps, all over its session's pipe to the agent. WinForms, so it targets
+     net10.0-windows; EnableWindowsTargeting lets it build (not run) on Linux. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>Itcc.Helper</RootNamespace>
+    <AssemblyName>itcc-helper</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationVisualStyles>true</ApplicationVisualStyles>
+    <!-- 10 Dec 2026: the ITCC Support icon (Assets/itcc-support.ico, made with the brand colours): the exe, its window and the
+         Start menu / desktop shortcuts the MSI makes show it. -->
+    <ApplicationIcon>Assets\itcc-support.ico</ApplicationIcon>
+    <!-- 10 Dec 2026, the owner: "Mikroserv is our brand": what Task Manager and the taskbar show for the app. -->
+    <Product>Mikroserv IT Support</Product>
+    <AssemblyTitle>Mikroserv IT Support</AssemblyTitle>
+    <Company>Mikroserv</Company>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Itcc.Shared\Itcc.Shared.csproj" />
+  </ItemGroup>
+  <!-- 10 Dec 2026, "make the program much smaller": build.sh publishes trimmed (TrimMode partial: only framework code
+       nothing reaches is dropped; ITCC's own assemblies stay whole). These assemblies use reflection (JSON, COM dynamic, WMI,
+       options binding, WinForms) and are kept whole too. -->
+  <ItemGroup>
+    <TrimmerRootDescriptor Include="..\ComInterop.trim.xml" />
+    <TrimmerRootAssembly Include="System.Text.Json" />
+    <TrimmerRootAssembly Include="System.Windows.Forms" />
+    <TrimmerRootAssembly Include="System.Windows.Forms.Primitives" />
+    <TrimmerRootAssembly Include="System.Drawing.Common" />
+    <TrimmerRootAssembly Include="System.Private.Windows.Core" />
+    <TrimmerRootAssembly Include="System.ComponentModel.TypeConverter" />
+    <TrimmerRootAssembly Include="System.ComponentModel.Primitives" />
+  </ItemGroup>
+</Project>

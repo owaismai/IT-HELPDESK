@@ -1,0 +1,66 @@
+{
+  "name": "wu.scan",
+  "version": "1",
+  "title": "Look for Windows updates",
+  "description": "Built into the agent (no script): asks the Windows Update Agent (COM Microsoft.Update.Session, IUpdateSearcher.Search(\"IsInstalled=0\"), hidden ones included and marked) which updates this PC is missing, and returns them: title, KB numbers, MSRC severity, categories, downloaded or not, whether a restart would be needed, Microsoft's date; then sends the updates inventory section again so the Updates page and the compliance report follow at once.",
+  "description_for_ai": "Read-only. Lists the Windows updates the PC is missing (title, KB, severity, downloaded, restart needed). Use when a problem may come from a missing update or a pending restart.",
+  "tier": "R0",
+  "run_as": "system",
+  "kind": "native",
+  "entry": "native",
+  "timeout_s": 900,
+  "idempotent": true,
+  "ai_visible": true,
+  "staff_visible": false,
+  "cooldown_s": 300,
+  "params_schema": {
+    "type": "object",
+    "properties": {},
+    "required": [],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "scanned_at": {
+        "type": "string"
+      },
+      "count": {
+        "type": "integer"
+      },
+      "pending": {
+        "type": "array"
+      },
+      "reboot_required": {
+        "type": "any"
+      }
+    },
+    "additionalProperties": true,
+    "required": [
+      "ok",
+      "scanned_at",
+      "pending"
+    ]
+  },
+  "verify": {
+    "kind": "output_schema",
+    "note": "Read-only: the agent checks the result line; the pending list also arrives as the updates inventory section."
+  },
+  "rollback": {
+    "kind": "none",
+    "note": "Read-only: nothing to undo."
+  },
+  "preconditions": [
+    {
+      "kind": "elevated"
+    },
+    {
+      "kind": "service_exists",
+      "service": "wuauserv"
+    }
+  ],
+  "side_effects": "None on the PC (Windows Update searches Microsoft or the PC's update source for a minute or two)."
+}

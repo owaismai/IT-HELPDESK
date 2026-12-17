@@ -1,0 +1,97 @@
+{
+  "name": "app.update",
+  "version": "2",
+  "title": "Update an app from the catalogue (winget)",
+  "description": "Updates one verified winget catalogue item to the latest version (or its pinned version) through the Microsoft.WinGet.Client module, silently. Own packages are updated by adding a new catalogue item. The job is checked with the item's detection rule. Runs in ITCC's private PowerShell 7 (runtime pwsh7, C:\\Program Files\\ITCC\\pwsh): the Microsoft.WinGet.Client module refuses Windows PowerShell 5.1 as SYSTEM.",
+  "description_for_ai": "Updates a verified winget catalogue app on the PC (Update-WinGetPackage). Parameters other than item_id are filled by the server. \"No update available\" counts as done. Does not install an app that is missing (use app.install).",
+  "tier": "R1",
+  "run_as": "system",
+  "kind": "powershell",
+  "entry": "run.ps1",
+  "runtime": "pwsh7",
+  "timeout_s": 1800,
+  "idempotent": true,
+  "ai_visible": true,
+  "staff_visible": false,
+  "cooldown_s": 0,
+  "params_schema": {
+    "type": "object",
+    "properties": {
+      "item_id": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,11}$",
+        "maxLength": 12,
+        "description": "Catalogue item id (filled by the server)"
+      },
+      "kind": {
+        "enum": [
+          "winget"
+        ],
+        "description": "Only winget items can be updated in place"
+      },
+      "winget_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{1,127}$",
+        "maxLength": 128,
+        "description": "winget package id, e.g. 7zip.7zip"
+      },
+      "version_pin": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$",
+        "maxLength": 64,
+        "description": "Exact version to install (empty = latest)"
+      },
+      "detection": {
+        "type": "string",
+        "maxLength": 8000,
+        "description": "The item's detection rule as JSON text (the job's verify; kept here for the log)"
+      }
+    },
+    "required": [
+      "item_id",
+      "kind",
+      "winget_id"
+    ],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "updated": {
+        "type": "boolean"
+      },
+      "version": {
+        "type": "string"
+      },
+      "reboot_required": {
+        "type": "boolean"
+      },
+      "method": {
+        "type": "string"
+      }
+    },
+    "additionalProperties": true,
+    "required": [
+      "ok",
+      "updated",
+      "method"
+    ]
+  },
+  "verify": {
+    "kind": "output_schema",
+    "note": "Every app.update job carries its catalogue item's detection rule as the job's own verify (the server sets it)."
+  },
+  "rollback": {
+    "kind": "manual",
+    "note": "Install the older version again by pinning it on the catalogue item (version_pin) and running app.install."
+  },
+  "preconditions": [
+    {
+      "kind": "elevated"
+    }
+  ],
+  "side_effects": "The app is closed or replaced while it updates; some updates need a reboot."
+}

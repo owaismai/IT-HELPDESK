@@ -1,0 +1,24 @@
+<!-- ITCC-Setup-<version>.msi (task 0.6): the per-machine MSI of the ITCC agent, built with WiX v5 (WixToolset.Sdk, pinned).
+     NOT part of Itcc.sln: it builds only on Windows, in CI after build.ps1 (.github/workflows/itcc-agent.yml), from the files
+     build.ps1 put in dist\<version>\ and the Microsoft.WinGet.Client module installer\modules\fetch-winget-module.ps1 fetched:
+       dotnet build installer/wix/Itcc.Installer.wixproj -c Release -p:ItccVersion=0.4.0 -p:DistDir=<abs dist\0.4.0>
+         -p:WinGetModuleVersion=1.29.380 -p:WinGetModuleDir=<abs installer\modules\Microsoft.WinGet.Client\1.29.380>
+         -p:PwshDir=<abs installer\modules\pwsh\7.6.6>   (ITCC's PowerShell 7, fetched by installer\modules\fetch-pwsh.ps1) -->
+<Project Sdk="WixToolset.Sdk/5.0.2">
+  <PropertyGroup>
+    <ItccVersion Condition="'$(ItccVersion)' == ''">0.0.0</ItccVersion>
+    <DistDir Condition="'$(DistDir)' == ''">$(MSBuildThisFileDirectory)..\..\dist\$(ItccVersion)</DistDir>
+    <WinGetModuleVersion Condition="'$(WinGetModuleVersion)' == ''">1.29.380</WinGetModuleVersion>
+    <WinGetModuleDir Condition="'$(WinGetModuleDir)' == ''">$(MSBuildThisFileDirectory)..\modules\Microsoft.WinGet.Client\$(WinGetModuleVersion)</WinGetModuleDir>
+    <PwshVersion Condition="'$(PwshVersion)' == ''">7.6.6</PwshVersion>
+    <PwshDir Condition="'$(PwshDir)' == ''">$(MSBuildThisFileDirectory)..\modules\pwsh\$(PwshVersion)</PwshDir>
+    <OutputName>ITCC-Setup-$(ItccVersion)</OutputName>
+    <OutputType>Package</OutputType>
+    <InstallerPlatform>x64</InstallerPlatform>
+    <DefineConstants>Version=$(ItccVersion);DistDir=$(DistDir);WinGetModuleVersion=$(WinGetModuleVersion);WinGetModuleDir=$(WinGetModuleDir);PwshDir=$(PwshDir)</DefineConstants>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="WixToolset.Util.wixext" Version="5.0.2" />
+  </ItemGroup>
+</Project>

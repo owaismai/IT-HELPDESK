@@ -1,0 +1,7 @@
+// Pins the .NET SDK for the ITCC agent: any 10.0.x SDK (latest feature band on the machine), never .NET 11 by surprise.
+{
+  "sdk": {
+    "version": "10.0.100",
+    "rollForward": "latestFeature"
+  }
+}

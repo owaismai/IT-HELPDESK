@@ -1,0 +1,141 @@
+{
+  "name": "app.install_m365",
+  "version": "2",
+  "title": "Install or change Microsoft 365 Apps (Office Deployment Tool)",
+  "description": "Installs or changes Microsoft 365 Apps from a verified catalogue item of kind m365config (a configuration.xml checked by the server: <Configuration> root, at least one <Product ID>, Display Level None, FORCEAPPSHUTDOWN TRUE, no DOCTYPE). The agent downloads the XML (sha256 against the signed manifest, as for app.install); the script gets the Office Deployment Tool's setup.exe (downloaded fresh, accepted only when validly signed by Microsoft; Microsoft's documented link is a web page, so the Office CDN address used is UNVERIFIED as documentation), runs setup.exe /configure <xml> with a progress line every minute (52 minutes at most), and checks that every requested product is in HKLM\\SOFTWARE\\Microsoft\\Office\\ClickToRun\\Configuration ProductReleaseIds. The job is checked with the item's detection rule (by default registry_exists ...\\ClickToRun\\Configuration ProductReleaseIds). The server fills every parameter from the catalogue item. Version 2 (Phase 2): when the server has an ITCC mirror of ODT's setup.exe (catalogue kind download), the job names it (mirror_item_id, mirror_file, mirror_sha256), the agent downloads it from ITCC as a second package (mirror_path) and the script uses it instead of the Office CDN, with the same size, product and Microsoft-signature checks and no fall-back to the internet.",
+  "description_for_ai": "Installs or reconfigures Office from a technician's catalogue configuration (kind m365config). Office closes and the download takes 20-40 minutes. Not offered to the AI technician: the only parameter is a catalogue item id that a technician chooses.",
+  "tier": "R2",
+  "run_as": "system",
+  "kind": "powershell",
+  "entry": "run.ps1",
+  "timeout_s": 3600,
+  "idempotent": false,
+  "ai_visible": false,
+  "staff_visible": false,
+  "needs_user": false,
+  "consent_text": "ITCC will install/change Microsoft 365 Apps. Office will be closed and the download may take 20-40 minutes.",
+  "cooldown_s": 0,
+  "params_schema": {
+    "type": "object",
+    "properties": {
+      "item_id": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,11}$",
+        "maxLength": 12,
+        "description": "Catalogue m365config item id (filled by the server)"
+      },
+      "kind": {
+        "enum": [
+          "m365config"
+        ],
+        "description": "Always m365config"
+      },
+      "package_file": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,115}\\.[Xx][Mm][Ll]$",
+        "maxLength": 120,
+        "description": "The configuration's file name in the package store"
+      },
+      "sha256": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$",
+        "maxLength": 64,
+        "description": "sha256 of the configuration (also in the signed manifest)"
+      },
+      "detection": {
+        "type": "string",
+        "maxLength": 8000,
+        "description": "The item's detection rule as JSON text (the job's verify; kept here for the log)"
+      },
+      "package_path": {
+        "type": "string",
+        "maxLength": 400,
+        "description": "Set by the agent: where it saved the checked configuration (never by the server)"
+      },
+      "mirror_item_id": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,11}$",
+        "maxLength": 12,
+        "description": "Filled by the server: the ITCC mirror of ODT's setup.exe (catalogue kind download), when there is one"
+      },
+      "mirror_file": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$",
+        "maxLength": 120,
+        "description": "Filled by the server: the mirrored setup.exe's file name"
+      },
+      "mirror_sha256": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$",
+        "maxLength": 64,
+        "description": "Filled by the server: the mirrored setup.exe's sha256 (also in the signed manifest's packages)"
+      },
+      "mirror_path": {
+        "type": "string",
+        "maxLength": 400,
+        "description": "Set by the agent: where it saved the checked mirrored setup.exe (runner contract 'second package'; never by the server)"
+      }
+    },
+    "required": [
+      "item_id",
+      "kind",
+      "package_file",
+      "sha256"
+    ],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "exit_code": {
+        "type": "integer"
+      },
+      "odt_version": {
+        "type": "any"
+      },
+      "products_requested": {
+        "type": "array"
+      },
+      "products_after": {
+        "type": "array"
+      },
+      "products_missing": {
+        "type": "array"
+      },
+      "version_before": {
+        "type": "any"
+      },
+      "version_after": {
+        "type": "any"
+      },
+      "waited_s": {
+        "type": "integer"
+      }
+    },
+    "additionalProperties": true,
+    "required": [
+      "ok",
+      "exit_code",
+      "products_requested",
+      "products_after",
+      "products_missing"
+    ]
+  },
+  "verify": {
+    "kind": "output_schema",
+    "note": "Every app.install_m365 job carries its catalogue item's detection rule (by default registry_exists HKLM ClickToRun\\Configuration ProductReleaseIds) as the job's own verify (the server sets it), which the agent checks instead of this."
+  },
+  "rollback": {
+    "kind": "manual",
+    "note": "A technician removes or changes the products with another m365config item (<Remove> products) or from Apps and Features; documents and mail are not touched."
+  },
+  "preconditions": [
+    {
+      "kind": "elevated"
+    }
+  ],
+  "side_effects": "Office apps close (ODT forces them); 2-4 GB download from Microsoft's CDN; products, channel and languages change as the configuration says (it may remove other Office versions when it says RemoveMSI)."
+}

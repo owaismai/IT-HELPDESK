@@ -1,0 +1,27 @@
+<!-- Unit tests for the ITCC agent, host and shared library. They run on Linux and Windows (`dotnet test`). -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>Itcc.Agent.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Itcc.Shared\Itcc.Shared.csproj" />
+    <ProjectReference Include="..\..\src\Itcc.Agent\Itcc.Agent.csproj" />
+    <ProjectReference Include="..\..\src\Itcc.Host\Itcc.Host.csproj" />
+    <!-- The Mikroserv setup (.NET Framework) is not referenced: its release-file reader is compiled in here as plain code. -->
+    <Compile Include="..\..\src\Itcc.Setup\Latest.cs" Link="Setup\Latest.cs" />
+    <Compile Include="..\..\src\Itcc.Setup\SetupArgs.cs" Link="Setup\SetupArgs.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Vectors\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

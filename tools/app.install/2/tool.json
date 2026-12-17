@@ -1,0 +1,100 @@
+{
+  "name": "app.install",
+  "version": "2",
+  "title": "Install an app from the catalogue",
+  "description": "Installs one verified winget catalogue item machine-wide through the Microsoft.WinGet.Client module (Install-WinGetPackage: scope machine, silent, exact id). The server fills every parameter from the catalogue item; the job is checked with the item's detection rule. Own packages (MSI, EXE, MSIX) keep version 1 in Windows PowerShell 5.1: the server picks the version that takes the item's kind. Runs in ITCC's private PowerShell 7 (runtime pwsh7, C:\\Program Files\\ITCC\\pwsh): the Microsoft.WinGet.Client module refuses Windows PowerShell 5.1 as SYSTEM.",
+  "description_for_ai": "Installs a winget catalogue app (only items marked verified) for all users of the PC. Choose the item from the catalogue; parameters other than item_id are filled by the server (own MSI/EXE/MSIX items go to app.install version 1 by themselves). The job is Verified only when the item's detection rule passes afterwards. May need a reboot (reboot_required in the result). Does not uninstall or update.",
+  "tier": "R1",
+  "run_as": "system",
+  "kind": "powershell",
+  "entry": "run.ps1",
+  "runtime": "pwsh7",
+  "timeout_s": 1800,
+  "idempotent": true,
+  "ai_visible": true,
+  "staff_visible": true,
+  "cooldown_s": 0,
+  "params_schema": {
+    "type": "object",
+    "properties": {
+      "item_id": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,11}$",
+        "maxLength": 12,
+        "description": "Catalogue item id (filled by the server)"
+      },
+      "kind": {
+        "enum": [
+          "winget"
+        ],
+        "description": "Only winget items (own packages use version 1)"
+      },
+      "winget_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{1,127}$",
+        "maxLength": 128,
+        "description": "winget package id, e.g. 7zip.7zip"
+      },
+      "version_pin": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$",
+        "maxLength": 64,
+        "description": "Exact version to install (empty = latest)"
+      },
+      "detection": {
+        "type": "string",
+        "maxLength": 8000,
+        "description": "The item's detection rule as JSON text (the job's verify; kept here for the log)"
+      }
+    },
+    "required": [
+      "item_id",
+      "kind",
+      "winget_id"
+    ],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "installed": {
+        "type": "boolean"
+      },
+      "version": {
+        "type": "string"
+      },
+      "reboot_required": {
+        "type": "boolean"
+      },
+      "method": {
+        "type": "string"
+      },
+      "exit_code": {
+        "type": "integer"
+      }
+    },
+    "additionalProperties": true,
+    "required": [
+      "ok",
+      "installed",
+      "method"
+    ]
+  },
+  "verify": {
+    "kind": "output_schema",
+    "note": "Every app.install job carries its catalogue item's detection rule as the job's own verify (the server sets it), which the agent checks instead of this."
+  },
+  "rollback": {
+    "kind": "manual",
+    "note": "Uninstall the item (app.uninstall, R2, once approvals exist) or by hand."
+  },
+  "preconditions": [
+    {
+      "kind": "elevated"
+    }
+  ],
+  "side_effects": "Installs software for every user of the PC (downloaded by WinGet from the publisher); the installer may close running copies of the app; some installers need a reboot."
+}

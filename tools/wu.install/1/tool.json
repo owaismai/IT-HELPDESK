@@ -1,0 +1,93 @@
+{
+  "name": "wu.install",
+  "version": "1",
+  "title": "Install Windows updates",
+  "description": "Built into the agent (no script): installs the named pending updates (kb_ids) or every pending update that is not hidden (all: true) with the Windows Update Agent's IUpdateInstaller (downloading first what is not downloaded yet), never restarts the PC (allow_reboot is always false: a restart is a separate sys.reboot job the user is asked about), and reports per update installed or failed and whether a restart is now needed.",
+  "description_for_ai": "Installs pending Windows updates; the PC may need a restart afterwards, which is a separate step. Technicians and the patch rings use it from the Updates page.",
+  "tier": "R2",
+  "run_as": "system",
+  "kind": "native",
+  "entry": "native",
+  "timeout_s": 7200,
+  "idempotent": false,
+  "ai_visible": false,
+  "staff_visible": false,
+  "cooldown_s": 600,
+  "needs_user": false,
+  "consent_text": "ITCC will install Windows updates. Your PC may need a restart afterwards, which will be asked for separately.",
+  "params_schema": {
+    "type": "object",
+    "properties": {
+      "kb_ids": {
+        "type": "array",
+        "maxItems": 50,
+        "items": {
+          "type": "string",
+          "pattern": "^KB[0-9]{6,8}$",
+          "maxLength": 10
+        },
+        "description": "The KB numbers (KB5031234); give these or all: true, not both"
+      },
+      "all": {
+        "type": "boolean",
+        "default": false,
+        "description": "Every pending update that is not hidden (instead of kb_ids)"
+      },
+      "allow_reboot": {
+        "type": "boolean",
+        "enum": [
+          false
+        ],
+        "default": false,
+        "description": "Always false: the restart is a separate sys.reboot job"
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "installed": {
+        "type": "array"
+      },
+      "failed": {
+        "type": "array"
+      },
+      "reboot_required": {
+        "type": "boolean"
+      },
+      "result_code": {
+        "type": "any"
+      }
+    },
+    "additionalProperties": true,
+    "required": [
+      "ok",
+      "installed",
+      "failed",
+      "reboot_required"
+    ]
+  },
+  "verify": {
+    "kind": "output_schema",
+    "note": "The agent checks the result line; installed updates leave the pending list at the next wu.scan (the updates inventory section)."
+  },
+  "rollback": {
+    "kind": "manual",
+    "note": "A technician uninstalls a bad update with wusa /uninstall /kb:<number> (or Settings > Windows Update > Update history > Uninstall updates) and hides it with wu.hide."
+  },
+  "preconditions": [
+    {
+      "kind": "elevated"
+    },
+    {
+      "kind": "service_exists",
+      "service": "wuauserv"
+    }
+  ],
+  "side_effects": "Windows updates are installed; apps may be slower meanwhile; a restart may be needed afterwards (asked for separately)."
+}

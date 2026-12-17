@@ -1,0 +1,17 @@
+{
+  "$comment": "What the ITCC agent installer bundles, each pinned to one version and the sha256 of the file as its publisher serves it (checked before anything is extracted). Microsoft.WinGet.Client: the nupkg from PSGallery (fetch-winget-module.ps1). PowerShell: Microsoft's portable win-x64 zip from the PowerShell GitHub release, the private PowerShell 7 the runtime pwsh7 tools run in (fetch-pwsh.ps1; sha256 as in the release's hashes.sha256, checked again here on 10 Oct 2026). Bump on purpose only: fetch the new file, hash it, change the fields here.",
+  "Microsoft.WinGet.Client": {
+    "version": "1.29.380",
+    "published": "2026-09-21",
+    "url": "https://www.powershellgallery.com/api/v2/package/Microsoft.WinGet.Client/1.29.380",
+    "nupkg_sha256": "3469e5747eb6b100e51fed3f2057386b5ba60bc8955a6669b5c2eb562e316619"
+  },
+  "PowerShell": {
+    "version": "7.6.6",
+    "channel": "LTS (7.6 line; the current stable release, aka.ms/pwsh-buildinfo-stable and -lts, 10 Oct 2026)",
+    "published": "2026-09-08",
+    "url": "https://github.com/PowerShell/PowerShell/releases/download/v7.6.6/PowerShell-7.6.6-win-x64.zip",
+    "zip_sha256": "02fe458be20493fbdf43f61ea20610b811ee6c738ab1676c61b9cfcd1a33c860",
+    "zip_size": 106328873
+  }
+}

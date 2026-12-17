@@ -1,0 +1,6 @@
+<!-- Stops NuGet's central package management lookup at this folder (itcc/agent/Directory.Packages.props is for the C# projects). -->
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>

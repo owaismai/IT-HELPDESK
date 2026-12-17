@@ -1,0 +1,100 @@
+{
+  "name": "app.uninstall",
+  "version": "2",
+  "title": "Uninstall an app from the catalogue",
+  "description": "Removes one winget catalogue item from the PC: through Uninstall-WinGetPackage, an MSI product code (msiexec /x) or the item's uninstall command, as its uninstall rule says. R2 (disruptive): the signed-in user is asked first (consent dialog), or another technician approves when the user was told in person or nobody is signed in (task 1.4). Own packages keep version 1 in Windows PowerShell 5.1: the server picks the version that takes the item's kind. Runs in ITCC's private PowerShell 7 (runtime pwsh7, C:\\Program Files\\ITCC\\pwsh): the Microsoft.WinGet.Client module refuses Windows PowerShell 5.1 as SYSTEM.",
+  "description_for_ai": "Uninstalls a catalogue app from the PC (R2: the signed-in staff member is asked first, or another technician approves instead). Parameters other than item_id are filled by the server. Data the app kept in user profiles stays.",
+  "tier": "R2",
+  "run_as": "system",
+  "kind": "powershell",
+  "entry": "run.ps1",
+  "runtime": "pwsh7",
+  "timeout_s": 1800,
+  "idempotent": true,
+  "ai_visible": false,
+  "staff_visible": false,
+  "needs_user": false,
+  "consent_text": "ITCC will uninstall an app from this PC. If the app is open it will close, so save your work first. Your files stay where they are. Allow now?",
+  "cooldown_s": 0,
+  "params_schema": {
+    "type": "object",
+    "properties": {
+      "item_id": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,11}$",
+        "maxLength": 12,
+        "description": "Catalogue item id (filled by the server)"
+      },
+      "kind": {
+        "enum": [
+          "winget"
+        ],
+        "description": "Only winget items (own packages use version 1)"
+      },
+      "winget_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{1,127}$",
+        "maxLength": 128,
+        "description": "winget package id, e.g. 7zip.7zip"
+      },
+      "uninstall": {
+        "type": "string",
+        "maxLength": 2000,
+        "description": "The item's uninstall rule as JSON text: {kind: winget | msi_product_code (code) | command (command, args)}"
+      },
+      "detection": {
+        "type": "string",
+        "maxLength": 8000,
+        "description": "The item's detection rule as JSON text (the job's verify; kept here for the log)"
+      }
+    },
+    "required": [
+      "item_id",
+      "kind",
+      "winget_id",
+      "uninstall"
+    ],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "uninstalled": {
+        "type": "boolean"
+      },
+      "method": {
+        "type": "string"
+      },
+      "reboot_required": {
+        "type": "boolean"
+      },
+      "exit_code": {
+        "type": "integer"
+      }
+    },
+    "additionalProperties": true,
+    "required": [
+      "ok",
+      "uninstalled",
+      "method"
+    ]
+  },
+  "verify": {
+    "kind": "output_schema",
+    "note": "Uninstall is proven by the detection rule turning false; the agent has no \"not\" combinator yet (task 0.5b), so this checks the result line only."
+  },
+  "rollback": {
+    "kind": "tool",
+    "tool": "app.install",
+    "note": "Install the item again (app.install)."
+  },
+  "preconditions": [
+    {
+      "kind": "elevated"
+    }
+  ],
+  "side_effects": "The app is removed for every user of the PC; it is closed if it is running; some uninstallers need a reboot."
+}

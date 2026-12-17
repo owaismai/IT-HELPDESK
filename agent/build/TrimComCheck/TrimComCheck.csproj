@@ -1,0 +1,7 @@
+<!-- Run by build.sh / build.ps1 after each trimmed publish (11 Dec 2026): fails the build when the trimmer kept a framework COM
+     interface with only some of its methods (a shifted vtable). Not shipped; not in Itcc.sln. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+</Project>

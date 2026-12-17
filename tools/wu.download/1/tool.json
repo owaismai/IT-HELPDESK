@@ -1,0 +1,79 @@
+{
+  "name": "wu.download",
+  "version": "1",
+  "title": "Download Windows updates",
+  "description": "Built into the agent (no script): downloads the named pending updates (kb_ids) or every pending update that is not hidden (all: true) with the Windows Update Agent's IUpdateDownloader, without installing anything, and reports per update whether it is now downloaded. Exactly one of kb_ids and all.",
+  "description_for_ai": "Downloads pending Windows updates so a later install is quick; installs nothing and never restarts. Technicians use it from the Updates page.",
+  "tier": "R1",
+  "run_as": "system",
+  "kind": "native",
+  "entry": "native",
+  "timeout_s": 3600,
+  "idempotent": true,
+  "ai_visible": false,
+  "staff_visible": false,
+  "cooldown_s": 600,
+  "params_schema": {
+    "type": "object",
+    "properties": {
+      "kb_ids": {
+        "type": "array",
+        "maxItems": 50,
+        "items": {
+          "type": "string",
+          "pattern": "^KB[0-9]{6,8}$",
+          "maxLength": 10
+        },
+        "description": "The KB numbers (KB5031234); give these or all: true, not both"
+      },
+      "all": {
+        "type": "boolean",
+        "default": false,
+        "description": "Every pending update that is not hidden (instead of kb_ids)"
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "downloaded": {
+        "type": "array"
+      },
+      "failed": {
+        "type": "array"
+      },
+      "result_code": {
+        "type": "any"
+      }
+    },
+    "additionalProperties": true,
+    "required": [
+      "ok",
+      "downloaded",
+      "failed"
+    ]
+  },
+  "verify": {
+    "kind": "output_schema",
+    "note": "The agent checks the result line; every asked-for update is listed as downloaded or failed with its WUA result code."
+  },
+  "rollback": {
+    "kind": "none",
+    "note": "Nothing to undo: downloaded updates wait in the Windows Update cache (cleared by Windows or sys.cleanup_temp)."
+  },
+  "preconditions": [
+    {
+      "kind": "elevated"
+    },
+    {
+      "kind": "service_exists",
+      "service": "wuauserv"
+    }
+  ],
+  "side_effects": "Network traffic for the update files (cumulative updates are several hundred MB)."
+}

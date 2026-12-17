@@ -1,0 +1,75 @@
+{
+  "name": "sys.winget_ready",
+  "version": "2",
+  "title": "Make sure winget works (as SYSTEM)",
+  "description": "Loads the Microsoft.WinGet.Client PowerShell module ITCC ships for its private PowerShell 7 (C:\\Program Files\\ITCC\\modules), asks for the WinGet version and, when that fails, repairs the package manager for all users (Repair-WinGetPackageManager -AllUsers -Force -Latest) and asks again. Needed before any winget install. Runs in ITCC's private PowerShell 7 (runtime pwsh7, C:\\Program Files\\ITCC\\pwsh): the Microsoft.WinGet.Client module refuses Windows PowerShell 5.1 as SYSTEM.",
+  "description_for_ai": "Checks that WinGet can be used from the SYSTEM account through the Microsoft.WinGet.Client module and repairs it when it cannot (downloads the latest App Installer from Microsoft). Run it before app.install of a winget item on a PC whose winget readiness is unknown or false. Does not install any app. Version 2 runs in ITCC's PowerShell 7 (version 1 cannot work as SYSTEM).",
+  "tier": "R1",
+  "run_as": "system",
+  "kind": "powershell",
+  "entry": "run.ps1",
+  "runtime": "pwsh7",
+  "timeout_s": 900,
+  "idempotent": true,
+  "ai_visible": true,
+  "staff_visible": false,
+  "cooldown_s": 600,
+  "params_schema": {
+    "type": "object",
+    "properties": {
+      "repair": {
+        "type": "boolean",
+        "default": true,
+        "description": "Repair the package manager when the version check fails"
+      }
+    },
+    "required": [],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "ready": {
+        "type": "boolean"
+      },
+      "winget_version": {
+        "type": "string"
+      },
+      "module_version": {
+        "type": "string"
+      },
+      "repaired": {
+        "type": "boolean"
+      },
+      "powershell_version": {
+        "type": "string"
+      },
+      "module_path": {
+        "type": "string"
+      }
+    },
+    "additionalProperties": true,
+    "required": [
+      "ok",
+      "ready",
+      "repaired"
+    ]
+  },
+  "verify": {
+    "kind": "output_schema",
+    "note": "The result says ready (ok is true only when Get-WinGetVersion answered, after a repair if one was needed)."
+  },
+  "rollback": {
+    "kind": "none",
+    "note": "A repair only installs or updates the App Installer (WinGet) package; nothing to undo."
+  },
+  "preconditions": [
+    {
+      "kind": "elevated"
+    }
+  ],
+  "side_effects": "A repair downloads and installs the latest App Installer (WinGet) from Microsoft for all users (a few minutes, some network traffic)."
+}

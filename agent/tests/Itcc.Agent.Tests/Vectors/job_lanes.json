@@ -1,0 +1,32 @@
+{
+  "note": "Job lanes (16 Dec 2026): the same cases are checked against the server (server/modules/jobs/lanes.js, server/test/job_lanes.test.js) and the agent (agent/src/Itcc.Agent/Tools/JobLanes.cs, JobLaneTests.cs). lanes is sorted.",
+  "cases": [
+    { "tool": "diag.disk_space", "run_as": "system", "lanes": [] },
+    { "tool": "diag.outlook_state", "run_as": "user", "lanes": ["desktop"] },
+    { "tool": "diag.office_config", "run_as": "both", "lanes": ["desktop"] },
+    { "tool": "app.install", "run_as": "system", "lanes": ["install"] },
+    { "tool": "app.install_m365", "run_as": "system", "lanes": ["install"] },
+    { "tool": "app.uninstall", "run_as": "system", "lanes": ["install"] },
+    { "tool": "office.gethelp_fix", "run_as": "both", "lanes": ["desktop", "install"] },
+    { "tool": "wu.install", "run_as": "system", "lanes": ["install"] },
+    { "tool": "wu.scan", "run_as": "system", "lanes": [] },
+    { "tool": "printer.stage_driver", "run_as": "system", "lanes": ["install"] },
+    { "tool": "sys.agent_update", "run_as": "system", "lanes": ["exclusive"] },
+    { "tool": "sys.reboot", "run_as": "system", "lanes": ["exclusive"] },
+    { "tool": "sys.signout_user", "run_as": "user", "lanes": ["desktop", "exclusive"] },
+    { "tool": "adhoc.powershell", "run_as": "system", "script": "Get-Service | Select-Object -First 3", "lanes": [] },
+    { "tool": "adhoc.powershell", "run_as": "user", "script": "Start-Process 'C:\\Program Files\\OpenVPN\\bin\\openvpn-gui.exe'", "lanes": ["desktop"] },
+    { "tool": "adhoc.powershell", "run_as": "system", "script": "Start-Process msiexec.exe -ArgumentList '/i C:\\t\\x.msi /qn' -Wait", "lanes": ["install"] },
+    { "tool": "adhoc.powershell", "run_as": "system", "script": "& \"$env:ProgramFiles\\Common Files\\microsoft shared\\ClickToRun\\OfficeC2RClient.exe\" /update user", "lanes": ["install"] },
+    { "tool": "adhoc.powershell", "run_as": "system", "script": "winget install --id Mozilla.Firefox -e --silent", "lanes": ["install"] },
+    { "tool": "adhoc.powershell", "run_as": "system", "script": "WINGET   UPGRADE --all", "lanes": ["install"] },
+    { "tool": "adhoc.powershell", "run_as": "system", "script": "winget list", "lanes": [] },
+    { "tool": "adhoc.powershell", "run_as": "system", "script": "pnputil /add-driver C:\\d\\x.inf /install", "lanes": ["install"] },
+    { "tool": "adhoc.powershell", "run_as": "system", "script": "Restart-Computer -Force", "lanes": ["exclusive"] },
+    { "tool": "adhoc.powershell", "run_as": "system", "script": "shutdown.exe /r /t 60", "lanes": ["exclusive"] },
+    { "tool": "adhoc.powershell", "run_as": "system", "script": "shutdown /a", "lanes": [] },
+    { "tool": "adhoc.powershell", "run_as": "system", "script": "Get-Content C:\\setup.exe.log; Restart-Computer", "lanes": ["exclusive", "install"] },
+    { "tool": "adhoc.powershell", "run_as": "system", "lanes": [] },
+    { "tool": "net.flush_dns", "run_as": "system", "script": "msiexec /i x.msi", "lanes": [] }
+  ]
+}

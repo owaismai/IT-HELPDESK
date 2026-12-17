@@ -1,0 +1,20 @@
+<!-- Settings shared by every ITCC agent project: .NET 10, nullable checks, warnings treated as errors, no culture data
+     (dates and numbers are always invariant), and the one version number the build scripts read. -->
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <Version>0.7.0</Version>
+    <Company>GOLDNET</Company>
+    <Product>ITCC Agent</Product>
+    <Copyright>GOLDNET</Copyright>
+    <Deterministic>true</Deterministic>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>

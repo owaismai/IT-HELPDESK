@@ -1,0 +1,10 @@
+<!-- Itcc.Shared: the protocol, canonical JSON, request signing, manifest checks, job journal, settings, the tool-script runner
+     pieces both executables use (Tools/) and the agent-helper pipe protocol (Helper/). Windows-only calls sit behind OperatingSystem.IsWindows(). -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Itcc.Shared</RootNamespace>
+    <AssemblyName>Itcc.Shared</AssemblyName>
+    <IsTrimmable>true</IsTrimmable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+</Project>

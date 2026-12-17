@@ -1,0 +1,61 @@
+# Tests on Linux and Windows, then the Windows build (agent, host, helper, setup) and the MSI, uploaded as an artifact.
+# The files are unsigned here; once SignPath has accepted the project, a signing step is added after the build (README
+# "Code signing policy"). Builds made here are the only ones that get signed.
+name: build
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+  DOTNET_NOLOGO: '1'
+jobs:
+  test-linux:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: agent } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - run: dotnet test Itcc.sln -c Release
+  build-windows:
+    runs-on: windows-latest
+    needs: test-linux
+    defaults: { run: { working-directory: agent, shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: '10.0.x' }
+      - run: dotnet test Itcc.sln -c Release
+      - name: fetch the pinned Microsoft.WinGet.Client module (sha256 from installer/modules/VERSIONS.json)
+        run: ./installer/modules/fetch-winget-module.ps1
+      - name: fetch PowerShell 7 (portable win-x64 zip; size, sha256 and Microsoft signature checked)
+        run: ./installer/modules/fetch-pwsh.ps1
+      - name: build the programs
+        run: ./build.ps1
+      - name: build the MSI and add it to SHA256SUMS
+        run: |
+          $dir = Get-ChildItem dist -Directory | Select-Object -First 1
+          $version = $dir.Name
+          $versions = Get-Content -Raw installer/modules/VERSIONS.json | ConvertFrom-Json
+          $module = $versions.'Microsoft.WinGet.Client'.version
+          $moduleDir = (Resolve-Path "installer/modules/Microsoft.WinGet.Client/$module").Path
+          $pwshDir = (Resolve-Path "installer/modules/pwsh/$($versions.'PowerShell'.version)").Path
+          $out = Join-Path $env:RUNNER_TEMP 'msi'
+          dotnet build installer/wix/Itcc.Installer.wixproj -c Release -p:ItccVersion=$version "-p:DistDir=$($dir.FullName)" `
+            -p:WinGetModuleVersion=$module "-p:WinGetModuleDir=$moduleDir" "-p:PwshDir=$pwshDir" -o $out
+          if ($LASTEXITCODE -ne 0) { throw "the MSI did not build (exit $LASTEXITCODE)" }
+          $msi = Get-ChildItem -Recurse -File $out -Filter "ITCC-Setup-$version.msi" | Select-Object -First 1
+          if (-not $msi) { throw "ITCC-Setup-$version.msi was not made" }
+          Copy-Item $msi.FullName $dir.FullName
+          $line = '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 $msi.FullName).Hash.ToLowerInvariant(), $msi.Name
+          [IO.File]::AppendAllText((Join-Path $dir.FullName 'SHA256SUMS'), $line + "`n", (New-Object Text.UTF8Encoding $false))
+          "ITCC_VERSION=$version" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mikroserv-agent-${{ env.ITCC_VERSION }}-unsigned
+          path: agent/dist/*/
+          if-no-files-found: error

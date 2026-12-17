@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ITCC-Setup-<version>.msi (task 0.6, planning/06 9.5): the ITCC agent for one office PC, per machine, x64. What it does, in the
+  order Windows Installer runs it:
+  - files: C:\Program Files\ITCC\itcc-host.exe (the service's program; a running service cannot replace its own exe, so it
+    stays here and only an MSI changes it) and C:\Program Files\ITCC\versions\<version>\{itcc-agent,itcc-host,itcc-helper}.exe
+    (the same set a self-update lays down); C:\ProgramData\ITCC\{keys,state,journal,tools,packages,backups,logs,tmp};
+    ITCC's private PowerShell 7 in C:\Program Files\ITCC\pwsh\ (Microsoft's portable win-x64 zip, version and sha256 pinned in
+    installer\modules\VERSIONS.json, fetched by fetch-pwsh.ps1) and the Microsoft.WinGet.Client module (hash-pinned in the same file) in
+    C:\Program Files\ITCC\modules\Microsoft.WinGet.Client\<module version>\: the runtime pwsh7 tools (sys.winget_ready, app.install /
+    app.update / app.uninstall 2) and the winget verify rule run there as SYSTEM, because the module refuses Windows PowerShell 5.1 as
+    SYSTEM (backlog 2.10). Both are ordinary MSI files under Program Files\ITCC: they get its permissions (Users read and run) and go with
+    an upgrade (replaced) or an uninstall (removed). Earlier versions put the module in %ProgramFiles%\WindowsPowerShell\Modules; a
+    major upgrade removes that copy with the old product.
+  - permissions with icacls (deferred custom actions, the same commands as install.ps1): Program Files\ITCC SYSTEM and
+    Administrators full, Users read and run; ProgramData\ITCC and its keys, tools and tmp SYSTEM and Administrators only.
+  - itcc-agent.exe set-current: versions\current.json = this version (first install and major upgrade only; a repair keeps a
+    version the agent updated itself to).
+  - itcc-agent.exe enrol (only on a first install; never on repair or upgrade): with ITCC_CODE and ITCC_SERVER, or without them from the
+    MSI's own file name when ITCC's Add PC link named it ITCC-Setup-<version>_<host>_<CODE>.msi (double-click install; 4 Dec 2026).
+  - ITCC Support (10 Dec 2026): C:\Program Files\ITCC\ITCC Support.exe (the same itcc-helper.exe; an MSI file, so it does not change
+    with a self-update, which keeps the shortcuts' target stable) and the shortcuts "ITCC Support" in the Start menu (all users) and
+    on the public desktop. With no arguments it runs "open": it only asks the helper the agent started in the user's session to show
+    its ITCC Support window (agent/README *ITCC Support*). Windows does not let an installer pin to the taskbar: the user right-clicks
+    the Start menu entry and pins it, and the tray icon is on the taskbar already.
+  - the "ITCC Host" service: auto start, LocalSystem, restarted after 5 s / 30 s / 60 s (sc failure), started at the end.
+  Uninstall stops and deletes the service and removes C:\Program Files\ITCC (also versions a self-update added); it keeps
+  C:\ProgramData\ITCC (device key, journal, logs) unless ITCC_PURGE=1. A major upgrade removes neither.
+  Properties: ITCC_SERVER (https://..., needed with ITCC_CODE), ITCC_CODE (one-time enrolment code, hidden from the log),
+  ITCC_ENV (prod | staging | dev, default prod), ITCC_EXPECT_KEY_ID (the server's manifest signing key id to check), ITCC_PURGE.
+  Example: msiexec /i ITCC-Setup-0.4.0.msi ITCC_SERVER=https://itcc.vcom.co.za ITCC_CODE=ABCD-EFGH /qn /l*v itcc-install.log
+  or, with the file the Add PC link downloaded: msiexec /i ITCC-Setup-0.4.0_itcc.vcom.co.za_ABCD-EFGH.msi /qn (or double-click it).
+  Custom actions run commands through WiX's WixQuietExec (util extension): no window, output in the MSI log.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="ITCC Agent" Manufacturer="GOLDNET" Version="$(var.Version)" UpgradeCode="{1E33D9F4-D767-4E51-87B3-D2027D298496}"
+           Scope="perMachine" Language="1033" Compressed="yes">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of the ITCC agent is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Property Id="ITCC_SERVER" Secure="yes" />
+    <Property Id="ITCC_CODE" Secure="yes" Hidden="yes" />
+    <Property Id="ITCC_ENV" Value="prod" Secure="yes" />
+    <Property Id="ITCC_EXPECT_KEY_ID" Secure="yes" />
+    <Property Id="ITCC_PURGE" Secure="yes" />
+    <Property Id="ARPNOMODIFY" Value="1" />
+    <Icon Id="ItccSupportIcon" SourceFile="$(sys.SOURCEFILEDIR)..\..\src\Itcc.Helper\Assets\itcc-support.ico" />
+    <Property Id="ARPPRODUCTICON" Value="ItccSupportIcon" />
+    <Property Id="ARPCOMMENTS" Value="GOLDNET IT Control Centre agent: ITCC Host service, agent and per-user helper." />
+
+    <Launch Condition="Installed OR NOT ITCC_CODE OR ITCC_SERVER" Message="ITCC_CODE needs ITCC_SERVER, the ITCC server's https:// address." />
+    <Launch Condition="Installed OR ITCC_ENV = &quot;prod&quot; OR ITCC_ENV = &quot;staging&quot; OR ITCC_ENV = &quot;dev&quot;" Message="ITCC_ENV must be prod, staging or dev." />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="ITCC">
+        <Directory Id="VERSIONSFOLDER" Name="versions">
+          <Directory Id="VERSIONFOLDER" Name="$(var.Version)" />
+        </Directory>
+        <Directory Id="PWSHFOLDER" Name="pwsh" />
+        <Directory Id="ITCCMODULESFOLDER" Name="modules">
+          <Directory Id="WINGETMODULEFOLDER" Name="Microsoft.WinGet.Client">
+            <Directory Id="WINGETMODULEVERSIONFOLDER" Name="$(var.WinGetModuleVersion)" />
+          </Directory>
+        </Directory>
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="DesktopFolder" />
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="DATAFOLDER" Name="ITCC">
+        <Directory Id="DATA_KEYS" Name="keys" />
+        <Directory Id="DATA_STATE" Name="state" />
+        <Directory Id="DATA_JOURNAL" Name="journal" />
+        <Directory Id="DATA_TOOLS" Name="tools" />
+        <Directory Id="DATA_PACKAGES" Name="packages" />
+        <Directory Id="DATA_BACKUPS" Name="backups" />
+        <Directory Id="DATA_LOGS" Name="logs" />
+        <Directory Id="DATA_TMP" Name="tmp" />
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Agent" Title="ITCC Agent" Level="1" AllowAbsent="no">
+      <ComponentGroupRef Id="Programs" />
+      <ComponentGroupRef Id="DataFolders" />
+      <ComponentGroupRef Id="WinGetModule" />
+      <ComponentGroupRef Id="Pwsh7" />
+    </Feature>
+
+    <ComponentGroup Id="Programs">
+      <Component Id="HostService" Directory="INSTALLFOLDER">
+        <File Id="HostServiceExe" Source="$(var.DistDir)\itcc-host.exe" KeyPath="yes" />
+        <ServiceInstall Id="HostServiceInstall" Name="ITCC Host" DisplayName="ITCC Host"
+                        Description="GOLDNET IT Control Centre: runs the ITCC Agent and installs or rolls back its updates."
+                        Type="ownProcess" Start="auto" ErrorControl="normal" Account="LocalSystem" Vital="yes" />
+        <ServiceControl Id="HostServiceControl" Name="ITCC Host" Start="install" Stop="both" Remove="uninstall" Wait="yes" />
+      </Component>
+      <Component Id="AgentExe" Directory="VERSIONFOLDER">
+        <File Id="AgentExeFile" Source="$(var.DistDir)\itcc-agent.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="VersionHostExe" Directory="VERSIONFOLDER">
+        <File Id="VersionHostExeFile" Source="$(var.DistDir)\itcc-host.exe" KeyPath="yes" />
+      </Component>
+      <Component Id="HelperExe" Directory="VERSIONFOLDER">
+        <File Id="HelperExeFile" Source="$(var.DistDir)\itcc-helper.exe" KeyPath="yes" />
+      </Component>
+      <!-- ITCC Support (10 Dec 2026): a stable copy of the helper for the shortcuts (WiX stores the identical file once in the cab). -->
+      <Component Id="SupportApp" Directory="INSTALLFOLDER">
+        <File Id="SupportAppExe" Source="$(var.DistDir)\itcc-helper.exe" Name="ITCC Support.exe" KeyPath="yes">
+          <Shortcut Id="SupportStartMenu" Directory="ProgramMenuFolder" Name="Mikroserv IT Support" Advertise="no" WorkingDirectory="INSTALLFOLDER"
+                    Description="GOLDNET IT Support: switch remote help from GOLDNET IT on or off">
+            <ShortcutProperty Key="System.AppUserModel.ID" Value="GOLDNET.ITCC.Support" />
+          </Shortcut>
+          <Shortcut Id="SupportDesktop" Directory="DesktopFolder" Name="Mikroserv IT Support" Advertise="no" WorkingDirectory="INSTALLFOLDER"
+                    Description="GOLDNET IT Support: switch remote help from GOLDNET IT on or off">
+            <ShortcutProperty Key="System.AppUserModel.ID" Value="GOLDNET.ITCC.Support" />
+          </Shortcut>
+        </File>
+      </Component>
+    </ComponentGroup>
+
+    <!-- The data folders are created empty; their contents (device key, journal, logs) are the agent's and stay on uninstall. -->
+    <ComponentGroup Id="DataFolders">
+      <Component Id="DataKeysFolder" Directory="DATA_KEYS" Guid="{E3AE6E3B-38CF-4897-BE91-A5CC8E390535}"><CreateFolder /></Component>
+      <Component Id="DataStateFolder" Directory="DATA_STATE" Guid="{88E613E1-2ADC-420E-8737-AF69B7EB4E51}"><CreateFolder /></Component>
+      <Component Id="DataJournalFolder" Directory="DATA_JOURNAL" Guid="{7FA8755F-7047-47EF-AF98-CB3876AC6C9B}"><CreateFolder /></Component>
+      <Component Id="DataToolsFolder" Directory="DATA_TOOLS" Guid="{8A750383-B686-404B-AC26-EF46553AD8B3}"><CreateFolder /></Component>
+      <Component Id="DataPackagesFolder" Directory="DATA_PACKAGES" Guid="{8F13051A-144A-4FB0-BF0A-3E4289F49B94}"><CreateFolder /></Component>
+      <Component Id="DataBackupsFolder" Directory="DATA_BACKUPS" Guid="{E85DA19A-2765-45B3-843B-54D3040319BF}"><CreateFolder /></Component>
+      <Component Id="DataLogsFolder" Directory="DATA_LOGS" Guid="{84EDC4AB-1BB7-434D-954A-D647A614048F}"><CreateFolder /></Component>
+      <Component Id="DataTmpFolder" Directory="DATA_TMP" Guid="{400FFE6F-D92A-408D-9936-A407D27B9D2B}"><CreateFolder /></Component>
+    </ComponentGroup>
+
+    <!-- Every file of the module folder fetch-winget-module.ps1 extracted (hash-checked nupkg), subfolders included. -->
+    <ComponentGroup Id="WinGetModule" Directory="WINGETMODULEVERSIONFOLDER">
+      <Files Include="$(var.WinGetModuleDir)\**" />
+    </ComponentGroup>
+
+    <!-- Every file of ITCC's PowerShell 7 as fetch-pwsh.ps1 extracted it (size and sha256 of the zip checked, pwsh.exe's Microsoft
+         signature checked), subfolders included: C:\Program Files\ITCC\pwsh\ is $PSHOME of the runtime pwsh7 tools. -->
+    <ComponentGroup Id="Pwsh7" Directory="PWSHFOLDER">
+      <Files Include="$(var.PwshDir)\**" />
+    </ComponentGroup>
+
+    <!-- ==== Custom actions: deferred, as SYSTEM (Impersonate no), through WixQuietExec; the command is the CustomActionData. ==== -->
+    <!-- The ACLs are set on each folder only (no /T): Windows passes the folder's inheritable entries on to everything already
+         inside it, and the files Windows Installer just copied there carry only inherited entries. With /T icacls also rewrote
+         each copied file and left it with NO access entries at all (the (OI)(CI) grants are for folders), so the next action
+         could not start the just-installed itcc-agent.exe even as SYSTEM (0x80070005, CI run 38062370786; a probe in run
+         38063252871 showed the empty ACL and "Access is denied", and the same exe without /T inheriting the three entries and starting). -->
+    <SetProperty Id="ItccAclProgram" Sequence="execute" Before="ItccAclProgram"
+                 Value="&quot;[System64Folder]icacls.exe&quot; &quot;[ProgramFiles64Folder]ITCC&quot; /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F *S-1-5-32-545:(OI)(CI)RX /C /Q" />
+    <SetProperty Id="ItccAclData" Sequence="execute" Before="ItccAclData"
+                 Value="&quot;[System64Folder]icacls.exe&quot; &quot;[CommonAppDataFolder]ITCC&quot; /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F /C /Q" />
+    <SetProperty Id="ItccAclKeys" Sequence="execute" Before="ItccAclKeys"
+                 Value="&quot;[System64Folder]icacls.exe&quot; &quot;[CommonAppDataFolder]ITCC\keys&quot; /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F /C /Q" />
+    <SetProperty Id="ItccAclTools" Sequence="execute" Before="ItccAclTools"
+                 Value="&quot;[System64Folder]icacls.exe&quot; &quot;[CommonAppDataFolder]ITCC\tools&quot; /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F /C /Q" />
+    <SetProperty Id="ItccAclTmp" Sequence="execute" Before="ItccAclTmp"
+                 Value="&quot;[System64Folder]icacls.exe&quot; &quot;[CommonAppDataFolder]ITCC\tmp&quot; /inheritance:r /grant:r *S-1-5-18:(OI)(CI)F *S-1-5-32-544:(OI)(CI)F /C /Q" />
+    <SetProperty Id="ItccSetCurrent" Sequence="execute" Before="ItccSetCurrent"
+                 Value="&quot;[VERSIONFOLDER]itcc-agent.exe&quot; set-current --version $(var.Version)" />
+    <SetProperty Id="ItccEnrol" Action="SetItccEnrolPlain" Sequence="execute" Before="ItccEnrol" Condition="ITCC_CODE AND NOT ITCC_EXPECT_KEY_ID"
+                 Value="&quot;[VERSIONFOLDER]itcc-agent.exe&quot; enrol --code &quot;[ITCC_CODE]&quot; --server &quot;[ITCC_SERVER]&quot; --env &quot;[ITCC_ENV]&quot;" />
+    <SetProperty Id="ItccEnrol" Action="SetItccEnrolKeyId" Sequence="execute" Before="ItccEnrol" Condition="ITCC_CODE AND ITCC_EXPECT_KEY_ID"
+                 Value="&quot;[VERSIONFOLDER]itcc-agent.exe&quot; enrol --code &quot;[ITCC_CODE]&quot; --server &quot;[ITCC_SERVER]&quot; --env &quot;[ITCC_ENV]&quot; --expect-key-id &quot;[ITCC_EXPECT_KEY_ID]&quot;" />
+    <!-- No ITCC_CODE (a double-click on the MSI that ITCC's Add PC link downloaded, ITCC-Setup-<v>_<host>_<CODE>.msi): the agent reads the
+         server and the code from the MSI's own file name; a name without them installs the agent unenrolled (exit 0), as before. -->
+    <SetProperty Id="ItccEnrol" Action="SetItccEnrolFromName" Sequence="execute" Before="ItccEnrol" Condition="NOT ITCC_CODE"
+                 Value="&quot;[VERSIONFOLDER]itcc-agent.exe&quot; enrol --from-msi &quot;[OriginalDatabase]&quot; --env &quot;[ITCC_ENV]&quot;" />
+    <SetProperty Id="ItccScFailure" Sequence="execute" Before="ItccScFailure"
+                 Value="&quot;[System64Folder]sc.exe&quot; failure &quot;ITCC Host&quot; reset= 86400 actions= restart/5000/restart/30000/restart/60000" />
+    <!-- Uninstall: versions\ with all it holds (and pwsh\ and modules\, should PowerShell 7 have left a file of its own there), then
+         Program Files\ITCC itself if that left it empty (plain rd removes only an empty folder): Windows Installer
+         removes a folder of its files only while it runs RemoveFiles, and then versions\ still held what a self-update added
+         (CI runs 38063252871 and 38064021707 left an empty C:\Program Files\ITCC behind). -->
+    <SetProperty Id="ItccRemoveVersions" Sequence="execute" Before="ItccRemoveVersions"
+                 Value="&quot;[System64Folder]cmd.exe&quot; /c rd /s /q &quot;[ProgramFiles64Folder]ITCC\versions&quot; &amp; rd /s /q &quot;[ProgramFiles64Folder]ITCC\pwsh&quot; &amp; rd /s /q &quot;[ProgramFiles64Folder]ITCC\modules&quot; &amp; rd &quot;[ProgramFiles64Folder]ITCC&quot;" />
+    <SetProperty Id="ItccPurgeData" Sequence="execute" Before="ItccPurgeData"
+                 Value="&quot;[System64Folder]cmd.exe&quot; /c rd /s /q &quot;[CommonAppDataFolder]ITCC&quot;" />
+
+    <CustomAction Id="ItccAclProgram" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="ItccAclData" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="ItccAclKeys" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="ItccAclTools" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="ItccAclTmp" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="ItccSetCurrent" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="no" Return="check" />
+    <!-- HideTarget: the one-time code is not written to the MSI log. A failed enrolment fails the install (rolled back). -->
+    <CustomAction Id="ItccEnrol" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="no" Return="check" HideTarget="yes" />
+    <CustomAction Id="ItccScFailure" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="no" Return="check" />
+    <CustomAction Id="ItccRemoveVersions" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="no" Return="ignore" />
+    <CustomAction Id="ItccPurgeData" BinaryRef="Wix4UtilCA_X64" DllEntry="WixQuietExec" Execute="deferred" Impersonate="no" Return="ignore" />
+
+    <InstallExecuteSequence>
+      <Custom Action="ItccAclProgram" After="InstallFiles" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="ItccAclData" After="ItccAclProgram" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="ItccAclKeys" After="ItccAclData" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="ItccAclTools" After="ItccAclKeys" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="ItccAclTmp" After="ItccAclTools" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+      <!-- First install and major upgrade (a new ProductCode: Installed is empty); not on repair or modify. -->
+      <Custom Action="ItccSetCurrent" After="ItccAclTmp" Condition="NOT Installed AND NOT REMOVE~=&quot;ALL&quot;" />
+      <!-- Once, at the first install: not on repair, modify or upgrade (the PC keeps its key and device id). With ITCC_CODE it enrols
+           with that code; without, with the code in the MSI's file name if it has one (else it does nothing). -->
+      <Custom Action="ItccEnrol" After="ItccSetCurrent" Condition="NOT Installed AND NOT WIX_UPGRADE_DETECTED AND NOT REMOVE~=&quot;ALL&quot;" />
+      <Custom Action="ItccScFailure" After="InstallServices" Condition="NOT REMOVE~=&quot;ALL&quot;" />
+      <!-- Uninstall (not the removal of the old version inside a major upgrade): the versions a self-update added, then data on request. -->
+      <Custom Action="ItccRemoveVersions" After="RemoveFiles" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
+      <Custom Action="ItccPurgeData" After="ItccRemoveVersions" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE AND ITCC_PURGE = &quot;1&quot;" />
+    </InstallExecuteSequence>
+  </Package>
+</Wix>

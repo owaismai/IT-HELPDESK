@@ -1,0 +1,36 @@
+<!-- itcc-agent.exe: the ITCC Agent (enrolment, signed heartbeat, inventory, job polling). Runs as SYSTEM under ITCC Host. -->
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Itcc.Agent</RootNamespace>
+    <AssemblyName>itcc-agent</AssemblyName>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <UserSecretsId></UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
+    <PackageReference Include="System.Management" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Itcc.Shared\Itcc.Shared.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Itcc.Agent.Tests" />
+  </ItemGroup>
+  <!-- 10 Dec 2026, "make the program much smaller": build.sh publishes trimmed (TrimMode partial: only framework code
+       nothing reaches is dropped; ITCC's own assemblies stay whole). These assemblies use reflection (JSON, COM dynamic, WMI,
+       options binding) and are kept whole too. -->
+  <ItemGroup>
+    <TrimmerRootDescriptor Include="..\ComInterop.trim.xml" />
+    <TrimmerRootAssembly Include="System.Text.Json" />
+    <TrimmerRootAssembly Include="Microsoft.CSharp" />
+    <TrimmerRootAssembly Include="System.Linq.Expressions" />
+    <TrimmerRootAssembly Include="System.Management" />
+    <TrimmerRootAssembly Include="Microsoft.Extensions.Configuration.Binder" />
+    <TrimmerRootAssembly Include="Microsoft.Extensions.DependencyInjection" />
+    <TrimmerRootAssembly Include="Microsoft.Extensions.Options" />
+    <TrimmerRootAssembly Include="System.ComponentModel.TypeConverter" />
+  </ItemGroup>
+</Project>

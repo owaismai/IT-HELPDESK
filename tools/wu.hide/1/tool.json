@@ -1,0 +1,73 @@
+{
+  "name": "wu.hide",
+  "version": "1",
+  "title": "Hide a Windows update",
+  "description": "Built into the agent (no script): marks one pending update (by KB number) as hidden in the Windows Update Agent (IUpdate.IsHidden = true), so neither Windows nor wu.install all installs it until it is shown again with wu.unhide.",
+  "description_for_ai": "Hides one Windows update (by KB) so it is not installed, e.g. one that broke a canary PC. Technicians use it from the Updates page.",
+  "tier": "R1",
+  "run_as": "system",
+  "kind": "native",
+  "entry": "native",
+  "timeout_s": 600,
+  "idempotent": true,
+  "ai_visible": false,
+  "staff_visible": false,
+  "cooldown_s": 0,
+  "params_schema": {
+    "type": "object",
+    "properties": {
+      "kb_id": {
+        "type": "string",
+        "pattern": "^KB[0-9]{6,8}$",
+        "maxLength": 10,
+        "description": "The KB number, e.g. KB5031234"
+      }
+    },
+    "required": [
+      "kb_id"
+    ],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "kb_id": {
+        "type": "string"
+      },
+      "hidden": {
+        "type": "boolean"
+      },
+      "found": {
+        "type": "boolean"
+      }
+    },
+    "additionalProperties": true,
+    "required": [
+      "ok",
+      "kb_id",
+      "hidden"
+    ]
+  },
+  "verify": {
+    "kind": "output_schema",
+    "note": "The agent checks the result line (hidden: true); the next wu.scan lists the update as hidden."
+  },
+  "rollback": {
+    "kind": "tool",
+    "tool": "wu.unhide",
+    "note": "Show the update again with wu.unhide (same KB)."
+  },
+  "preconditions": [
+    {
+      "kind": "elevated"
+    },
+    {
+      "kind": "service_exists",
+      "service": "wuauserv"
+    }
+  ],
+  "side_effects": "Windows Update no longer offers that update on this PC until it is shown again."
+}

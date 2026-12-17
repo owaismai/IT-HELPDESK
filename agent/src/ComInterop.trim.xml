@@ -1,0 +1,14 @@
+<!-- 11 Dec 2026: keep the framework's COM interop types whole in the trimmed builds (agent, helper, host).
+     A COM interface is a vtable: the trimmer dropped the methods of CoreLib's ComTypes interfaces that nothing called, so the
+     slots shifted and calls landed on the wrong method. Agent 0.6.0 crashed in IPersistFile.Save (it called GetClassID) and 0.6.1
+     in the `dynamic` COM binder (Microsoft.CSharp -> ComTypes.ITypeInfo, an access violation); the host rolled both back on the
+     canary PC. Everything here is kept as is; ITCC's own COM interfaces live in its own (untrimmed) assemblies. -->
+<linker>
+  <assembly fullname="System.Private.CoreLib">
+    <namespace fullname="System.Runtime.InteropServices.ComTypes" />
+    <namespace fullname="System.Runtime.InteropServices.CustomMarshalers" />
+  </assembly>
+  <assembly fullname="System.Runtime.InteropServices">
+    <namespace fullname="System.Runtime.InteropServices.ComTypes" />
+  </assembly>
+</linker>

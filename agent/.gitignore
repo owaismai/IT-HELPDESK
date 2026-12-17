@@ -1,0 +1,6 @@
+# Build output of the ITCC agent (never committed): compiler folders and the published dist/ builds.
+bin/
+obj/
+dist/
+TestResults/
+*.user

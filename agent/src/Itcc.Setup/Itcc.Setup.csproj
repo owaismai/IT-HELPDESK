@@ -1,0 +1,40 @@
+<!-- mikroserv-setup.exe (10 Dec 2026, the owner: "a standalone download from our website ... open it, install it ... a professional
+     setup, multi screens, and it should then open the app once it's installed"): the Mikroserv IT Support setup wizard. .NET Framework
+     4.8, which every supported Windows 10 and 11 already has, so the download is about 100 KB: it fetches the released (trimmed) agent,
+     host and helper from the server, checks each sha256, installs them as install.ps1 does, registers the PC without a code (it waits
+     for a technician's approval; optionally "Add this computer to Mikroserv cloud") and opens the app. Builds on Linux too (reference
+     assemblies package). The server it installs from is baked in: -p:SetupServer=https://... (default the live server). -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <RootNamespace>Itcc.Setup</RootNamespace>
+    <AssemblyName>mikroserv-setup</AssemblyName>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>..\Itcc.Helper\Assets\itcc-support.ico</ApplicationIcon>
+    <Product>Mikroserv IT Support</Product>
+    <AssemblyTitle>Mikroserv IT Support Setup</AssemblyTitle>
+    <Description>Mikroserv IT Support Setup</Description>
+    <Company>Mikroserv</Company>
+    <Copyright>Mikroserv</Copyright>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <GenerateBindingRedirectsOutputType>false</GenerateBindingRedirectsOutputType>
+    <SetupServer Condition="'$(SetupServer)' == ''">https://itcc.vcom.co.za</SetupServer>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.ServiceProcess" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="MikroservServer" Value="$(SetupServer)" />
+    <InternalsVisibleTo Include="Itcc.Agent.Tests" />
+  </ItemGroup>
+</Project>

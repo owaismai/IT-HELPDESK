@@ -1,0 +1,129 @@
+{
+  "name": "app.install",
+  "version": "1",
+  "title": "Install an app from the catalogue",
+  "description": "Installs one verified catalogue item machine-wide: a winget package through the Microsoft.WinGet.Client module (scope machine, silent, exact id), or an own package (MSI, EXE or MSIX) that the agent downloaded from the server and checked against the signed sha256. The server fills every parameter from the catalogue item; the job is checked with the item's detection rule.",
+  "description_for_ai": "Installs a catalogue app (only items marked verified) for all users of the PC. Choose the item from the catalogue; parameters other than item_id are filled by the server. The job is Verified only when the item's detection rule passes afterwards. May need a reboot (reboot_required in the result). Does not uninstall or update.",
+  "tier": "R1",
+  "run_as": "system",
+  "kind": "powershell",
+  "entry": "run.ps1",
+  "timeout_s": 1800,
+  "idempotent": true,
+  "ai_visible": true,
+  "staff_visible": true,
+  "cooldown_s": 0,
+  "params_schema": {
+    "type": "object",
+    "properties": {
+      "item_id": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]{0,11}$",
+        "maxLength": 12,
+        "description": "Catalogue item id (filled by the server)"
+      },
+      "kind": {
+        "enum": [
+          "winget",
+          "package"
+        ],
+        "description": "winget package or own package"
+      },
+      "winget_id": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{1,127}$",
+        "maxLength": 128,
+        "description": "winget package id, e.g. 7zip.7zip"
+      },
+      "version_pin": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$",
+        "maxLength": 64,
+        "description": "Exact version to install (empty = latest)"
+      },
+      "package_file": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$",
+        "maxLength": 120,
+        "description": "File name in the package store"
+      },
+      "sha256": {
+        "type": "string",
+        "pattern": "^[0-9a-f]{64}$",
+        "maxLength": 64,
+        "description": "sha256 of the package file (also in the signed manifest)"
+      },
+      "installer_type": {
+        "enum": [
+          "msi",
+          "exe",
+          "msix"
+        ],
+        "description": "How the package installs"
+      },
+      "silent_args": {
+        "type": "string",
+        "maxLength": 1000,
+        "description": "Arguments for a silent install"
+      },
+      "detection": {
+        "type": "string",
+        "maxLength": 8000,
+        "description": "The item's detection rule as JSON text (the job's verify; kept here for the log)"
+      },
+      "package_path": {
+        "type": "string",
+        "maxLength": 400,
+        "description": "Set by the agent: where it saved the checked package (never by the server)"
+      }
+    },
+    "required": [
+      "item_id",
+      "kind"
+    ],
+    "additionalProperties": false
+  },
+  "output_schema": {
+    "type": "object",
+    "properties": {
+      "ok": {
+        "type": "boolean"
+      },
+      "installed": {
+        "type": "boolean"
+      },
+      "version": {
+        "type": "string"
+      },
+      "reboot_required": {
+        "type": "boolean"
+      },
+      "method": {
+        "type": "string"
+      },
+      "exit_code": {
+        "type": "integer"
+      }
+    },
+    "additionalProperties": true,
+    "required": [
+      "ok",
+      "installed",
+      "method"
+    ]
+  },
+  "verify": {
+    "kind": "output_schema",
+    "note": "Every app.install job carries its catalogue item's detection rule as the job's own verify (the server sets it), which the agent checks instead of this."
+  },
+  "rollback": {
+    "kind": "manual",
+    "note": "Uninstall the item (app.uninstall, R2, once approvals exist) or by hand."
+  },
+  "preconditions": [
+    {
+      "kind": "elevated"
+    }
+  ],
+  "side_effects": "Installs software for every user of the PC; the installer may close running copies of the app; some installers need a reboot."
+}

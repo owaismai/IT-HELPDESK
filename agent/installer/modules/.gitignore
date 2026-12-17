@@ -1,0 +1,5 @@
+# Fetched by fetch-winget-module.ps1 and fetch-pwsh.ps1 (hash-checked against VERSIONS.json); never committed.
+Microsoft.WinGet.Client/
+pwsh/
+*.nupkg
+*.zip
